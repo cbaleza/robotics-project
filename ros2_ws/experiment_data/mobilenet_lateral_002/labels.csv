@@ -1,0 +1,3 @@
+capture_id,verified_label,reviewer_notes
+frame_000000,ADDITIONAL_VIEW_REQUIRED,Only a narrow lateral strip of the known projection bounds is represented in the reconstructed depth points; insufficient spatial coverage for clearance assessment.
+frame_000001,SUFFICIENT_VIEW,Reconstructed depth points cover substantially more of the projection's lateral extent and nearly its full X and Z extents; sufficient geometric evidence for the controlled lateral-hazard assessment.

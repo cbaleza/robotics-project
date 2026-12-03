@@ -1,0 +1,4 @@
+CPMR3/* filter=lfs diff=lfs merge=lfs -text
+CPMR3/** filter=lfs diff=lfs merge=lfs -text
+view_b_capture filter=lfs diff=lfs merge=lfs -text
+/ros2_ws/view_b_capture/view_b/view_b_0.db3 filter=lfs diff=lfs merge=lfs -text

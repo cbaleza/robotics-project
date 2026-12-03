@@ -1,0 +1,4 @@
+capture_id,scene_id,viewpoint_id,verified_label,duplicate_of,status,reasons
+frame_000000,scene_001,view_1,ADDITIONAL_VIEW_REQUIRED,,ACCEPTED,
+frame_000001,scene_001,view_1,,frame_000000,EXCLUDED,LABEL_NOT_VERIFIED; DUPLICATE_POSE_OF_frame_000000
+frame_000002,scene_001,view_2,SUFFICIENT_VIEW,,ACCEPTED,

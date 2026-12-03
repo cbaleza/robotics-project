@@ -1,0 +1,385 @@
+import json
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+from scipy.spatial import cKDTree
+
+DATA_DIR = Path.home() / (
+    "CPMR3/ros2_ws/experiment_data/run_20261129_131935"
+)
+
+CALIBRATION_DIR = Path.home() / (
+    "CPMR3/ros2_ws/experiment_data/baseline/view_A_retest"
+)
+
+depth = np.load(DATA_DIR / "depth" / "frame_000000.npy")
+
+with open(CALIBRATION_DIR / "metadata.json", "r") as file:
+    metadata = json.load(file)
+
+camera = metadata["camera_info"]
+fx = camera["k"][0]
+fy = camera["k"][4]
+cx = camera["k"][2]
+cy = camera["k"][5]
+
+height, width = depth.shape
+v, u = np.indices((height, width))
+
+valid = np.isfinite(depth) & (depth > 0)
+
+d = depth[valid]
+u = u[valid]
+v = v[valid]
+
+# Reconstruct points in the verified optical-frame convention.
+x = d
+y = -(u - cx) * d / fx
+z = -(v - cy) * d / fy
+
+points = np.column_stack((x, y, z))
+
+print(f"Valid 3D points: {len(points)}")
+print("Coordinate ranges (metres):")
+print(f"X: {x.min():.3f} to {x.max():.3f}")
+print(f"Y: {y.min():.3f} to {y.max():.3f}")
+print(f"Z: {z.min():.3f} to {z.max():.3f}")
+
+# Subsample points for plane fitting and clustering.
+cluster_points = points[::8]
+
+# RANSAC: estimate the dominant horizontal floor plane.
+rng = np.random.default_rng(42)
+
+iterations = 300
+distance_threshold = 0.025
+best_inliers = None
+best_count = 0
+best_plane = None
+
+for _ in range(iterations):
+    # Three points define a candidate plane z = ax + by + c.
+    sample_indices = rng.choice(
+        len(cluster_points), size=3, replace=False
+    )
+    sample = cluster_points[sample_indices]
+
+    matrix = np.column_stack((
+        sample[:, 0],
+        sample[:, 1],
+        np.ones(3),
+    ))
+
+    # Reject samples that cannot define a unique plane.
+    if abs(np.linalg.det(matrix)) < 1e-8:
+        continue
+
+    a, b, c = np.linalg.solve(matrix, sample[:, 2])
+
+    # Calculate perpendicular distance to the plane.
+    denominator = np.sqrt(a**2 + b**2 + 1)
+    distances = np.abs(
+        cluster_points[:, 2]
+        - (a * cluster_points[:, 0]
+           + b * cluster_points[:, 1] + c)
+    ) / denominator
+
+    inliers = distances <= distance_threshold
+    count = np.count_nonzero(inliers)
+
+    if count > best_count:
+        best_count = count
+        best_inliers = inliers
+        best_plane = (a, b, c)
+
+if best_inliers is None:
+    raise RuntimeError("RANSAC could not find a floor plane.")
+
+# Separate floor points from the remaining scene.
+floor_points = cluster_points[best_inliers]
+obstacle_points = cluster_points[~best_inliers]
+
+print("\nRANSAC floor-plane results:")
+print(f"  Floor inliers: {len(floor_points)}")
+print(f"  Remaining points: {len(obstacle_points)}")
+print(f"  Floor support: {100 * best_count / len(cluster_points):.1f}%")
+print(f"  Plane coefficients (a, b, c): {np.round(best_plane, 4)}")
+
+# Cluster the remaining points.
+cluster_points = obstacle_points
+
+tree = cKDTree(cluster_points)
+pairs = tree.query_pairs(0.06)
+
+parent = np.arange(len(cluster_points))
+
+
+def find(i):
+    while parent[i] != i:
+        parent[i] = parent[parent[i]]
+        i = parent[i]
+    return i
+
+
+for a, b in pairs:
+    root_a = find(a)
+    root_b = find(b)
+    if root_a != root_b:
+        parent[root_b] = root_a
+
+groups = {}
+
+for i in range(len(cluster_points)):
+    root = find(i)
+    groups.setdefault(root, []).append(i)
+
+clusters = [
+    cluster_points[indices]
+    for indices in groups.values()
+    if len(indices) >= 12
+]
+
+clusters.sort(key=len, reverse=True)
+
+
+# Associate visible clusters that may belong to one object.
+# Keep the original clusters unchanged for comparison.
+
+association_parent = list(range(len(clusters)))
+
+def association_find(i):
+    while association_parent[i] != i:
+        association_parent[i] = association_parent[association_parent[i]]
+        i = association_parent[i]
+    return i
+
+def vertical_overlap_ratio(first, second):
+    first_low, first_high = first[:, 2].min(), first[:, 2].max()
+    second_low, second_high = second[:, 2].min(), second[:, 2].max()
+
+    overlap = max(
+        0.0,
+        min(first_high, second_high) - max(first_low, second_low)
+    )
+    shorter_height = min(
+        first_high - first_low,
+        second_high - second_low
+    )
+
+    if shorter_height <= 0:
+        return 0.0
+
+    return overlap / shorter_height
+
+for i in range(len(clusters)):
+    for j in range(i + 1, len(clusters)):
+        first = clusters[i]
+        second = clusters[j]
+
+        depth_difference = abs(
+            np.mean(first[:, 0]) - np.mean(second[:, 0])
+        )
+
+        first_y_min, first_y_max = first[:, 1].min(), first[:, 1].max()
+        second_y_min, second_y_max = second[:, 1].min(), second[:, 1].max()
+
+        lateral_gap = max(
+            0.0,
+            max(first_y_min, second_y_min)
+            - min(first_y_max, second_y_max)
+        )
+
+        vertical_overlap = vertical_overlap_ratio(first, second)
+
+        # Candidate fragments must be at similar depth, overlap
+        # vertically, and have a sufficiently small lateral gap.
+        if (
+            depth_difference <= 0.08
+            and vertical_overlap >= 0.80
+            and lateral_gap <= 0.35
+        ):
+            root_i = association_find(i)
+            root_j = association_find(j)
+
+            if root_i != root_j:
+                association_parent[root_j] = root_i
+
+object_groups = {}
+
+for i, cluster in enumerate(clusters):
+    root = association_find(i)
+    object_groups.setdefault(root, []).append(cluster)
+
+print("\\nAssociated object candidates:")
+
+for group_number, group in enumerate(object_groups.values(), start=1):
+    combined = np.vstack(group)
+    minimum = combined.min(axis=0)
+    maximum = combined.max(axis=0)
+
+    print(f"\\nObject candidate {group_number}:")
+    print(f"  Source clusters: {len(group)}")
+    print(f"  Combined points: {len(combined)}")
+    print(f"  Centre (X, Y, Z): {np.round((minimum + maximum) / 2, 3)} m")
+    print(f"  Visible dimensions (X, Y, Z): {np.round(maximum - minimum, 3)} m")
+
+# Report cluster geometry.
+print("\\nObstacle cluster results:")
+
+for i, cluster in enumerate(clusters, start=1):
+    minimum = cluster.min(axis=0)
+    maximum = cluster.max(axis=0)
+    centre = (minimum + maximum) / 2
+    dimensions = maximum - minimum
+
+    print(f"\\nCluster {i}:")
+    print(f"  Points: {len(cluster)}")
+    print(f"  Centre (X, Y, Z): {np.round(centre, 3)} m")
+    print(f"  Dimensions (X, Y, Z): {np.round(dimensions, 3)} m")
+
+# Visualize the scene and detected clusters.
+fig = plt.figure(figsize=(12, 9))
+ax = fig.add_subplot(111, projection="3d")
+
+background = points[::20]
+ax.scatter(
+    background[:, 0],
+    background[:, 1],
+    background[:, 2],
+    s=1,
+    alpha=0.12,
+    label="Scene"
+)
+
+for i, cluster in enumerate(clusters, start=1):
+    ax.scatter(
+        cluster[:, 0],
+        cluster[:, 1],
+        cluster[:, 2],
+        s=3,
+        label=f"Cluster {i}"
+    )
+
+    minimum = cluster.min(axis=0)
+    maximum = cluster.max(axis=0)
+
+    corners = np.array([
+        [minimum[0], minimum[1], minimum[2]],
+        [maximum[0], minimum[1], minimum[2]],
+        [maximum[0], maximum[1], minimum[2]],
+        [minimum[0], maximum[1], minimum[2]],
+        [minimum[0], minimum[1], maximum[2]],
+        [maximum[0], minimum[1], maximum[2]],
+        [maximum[0], maximum[1], maximum[2]],
+        [minimum[0], maximum[1], maximum[2]]
+    ])
+
+    edges = [
+        (0, 1), (1, 2), (2, 3), (3, 0),
+        (4, 5), (5, 6), (6, 7), (7, 4),
+        (0, 4), (1, 5), (2, 6), (3, 7)
+    ]
+
+    for start, end in edges:
+        ax.plot(
+            corners[[start, end], 0],
+            corners[[start, end], 1],
+            corners[[start, end], 2]
+        )
+
+ax.set_xlabel("X (forward, m)")
+ax.set_ylabel("Y (lateral, m)")
+ax.set_zlabel("Z (vertical, m)")
+ax.set_title("RGB-D Obstacle Clusters")
+ax.legend()
+
+output_path = DATA_DIR / "obstacle_clusters.png"
+plt.savefig(output_path, dpi=150, bbox_inches="tight")
+print(f"\\nVisualization saved to: {output_path}")
+
+plt.show()
+
+# Visualize associated object candidates.
+fig = plt.figure(figsize=(12, 9))
+ax = fig.add_subplot(111, projection="3d")
+
+ax.scatter(
+    points[::20, 0],
+    points[::20, 1],
+    points[::20, 2],
+    s=1,
+    alpha=0.08,
+    label="Scene"
+)
+
+for i, group in enumerate(object_groups.values(), start=1):
+    combined = np.vstack(group)
+
+    ax.scatter(
+        combined[:, 0],
+        combined[:, 1],
+        combined[:, 2],
+        s=3,
+        label=f"Object candidate {i}"
+    )
+
+    minimum = combined.min(axis=0)
+    maximum = combined.max(axis=0)
+
+    ax.set_xlabel("X (forward, m)")
+    ax.set_ylabel("Y (lateral, m)")
+    ax.set_zlabel("Z (vertical, m)")
+
+ax.set_title("Associated Object Candidates")
+ax.legend()
+
+output_path = DATA_DIR / "associated_objects.png"
+plt.savefig(output_path, dpi=150, bbox_inches="tight")
+print(f"Associated-object visualization saved to: {output_path}")
+plt.show()
+
+
+# Assess visibility across the known validation-box front face.
+# Coordinates are relative to the camera optical frame.
+target_x = 1.8
+target_y_min, target_y_max = -0.20, 0.20
+target_z_min, target_z_max = -0.10, 0.30
+
+grid_size = 50
+target_y = np.linspace(target_y_min, target_y_max, grid_size)
+target_z = np.linspace(target_z_min, target_z_max, grid_size)
+
+observed = 0
+occluded = 0
+unresolved = 0
+
+for z_target in target_z:
+    for y_target in target_y:
+        # Project the expected target location into the depth image.
+        u_pixel = int(round(cx - y_target * fx / target_x))
+        v_pixel = int(round(cy - z_target * fy / target_x))
+
+        if not (0 <= u_pixel < width and 0 <= v_pixel < height):
+            unresolved += 1
+            continue
+
+        measured_depth = depth[v_pixel, u_pixel]
+
+        if not np.isfinite(measured_depth) or measured_depth <= 0:
+            unresolved += 1
+        elif measured_depth < target_x - 0.05:
+            occluded += 1
+        elif abs(measured_depth - target_x) <= 0.05:
+            observed += 1
+        else:
+            unresolved += 1
+
+total = grid_size * grid_size
+
+print("\\nOcclusion-aware visibility assessment:")
+print(f"  Target face: X = {target_x:.2f} m")
+print(f"  Grid samples: {total}")
+print(f"  Observed: {observed} ({100 * observed / total:.1f}%)")
+print(f"  Occluded: {occluded} ({100 * occluded / total:.1f}%)")
+print(f"  Unresolved: {unresolved} ({100 * unresolved / total:.1f}%)")

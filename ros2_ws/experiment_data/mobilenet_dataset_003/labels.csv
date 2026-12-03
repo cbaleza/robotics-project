@@ -1,0 +1,3 @@
+capture_id,verified_label,reviewer_notes
+frame_000000,ADDITIONAL_VIEW_REQUIRED,Both objects appear toward the far left of the image. The occluder obscures approximately half of the validation box.
+frame_000001,ADDITIONAL_VIEW_REQUIRED,"Both objects appear nearer the image centre, but approximately half of the validation box remains obscured. Apparent separation is a depth perception cue and does not establish confirmed physical clearance."

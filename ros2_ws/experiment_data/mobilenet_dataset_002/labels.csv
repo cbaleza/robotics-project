@@ -1,0 +1,3 @@
+capture_id,verified_label,reviewer_notes
+frame_000002,ADDITIONAL_VIEW_REQUIRED,"The occluder appears in front of the validation box, positioned to its right. Both objects appear 3D, but the validation box remains partially obscured."
+frame_000003,ADDITIONAL_VIEW_REQUIRED,"The objects shift toward the centre of the image. The occluder remains in front of the validation box, and visibility does not improve sufficiently."

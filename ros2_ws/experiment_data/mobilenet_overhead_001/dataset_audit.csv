@@ -1,0 +1,3 @@
+capture_id,scene_id,viewpoint_id,verified_label,duplicate_of,status,reasons
+frame_000000,overhead_hazard,view_1,SUFFICIENT_VIEW,,ACCEPTED,
+frame_000001,overhead_hazard,view_2,SUFFICIENT_VIEW,,ACCEPTED,

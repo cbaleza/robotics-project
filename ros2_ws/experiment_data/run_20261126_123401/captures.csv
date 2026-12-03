@@ -1,0 +1,1 @@
+capture_id,rgb_stamp_ns,depth_stamp_ns,scene_id,viewpoint_id,object_id,visibility_label,rgb_path,depth_path,rgb_encoding,depth_encoding,width,height,valid_depth_pixels,valid_depth_fraction,depth_min_raw,depth_max_raw,joint_state_stamp_ns,joint_names,joint_positions_rad

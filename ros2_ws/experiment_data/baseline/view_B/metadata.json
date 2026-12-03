@@ -1,0 +1,92 @@
+{
+  "view_id": "B",
+  "joint_positions_rad": {
+    "joint_1": 0.34999999999999976,
+    "joint_2": -0.1500000000001507,
+    "joint_4": 9.174210638990447e-14,
+    "joint_5": 3.141887937661116e-13,
+    "joint_3": 4.175718888580551e-13,
+    "joint_6": 2.355238218270025e-13
+  },
+  "camera_pose_relative_to_base_link": {
+    "translation_m": [
+      -0.144,
+      -0.006,
+      1.164
+    ],
+    "rpy_rad": [
+      -1.421,
+      0.0,
+      -1.921
+    ],
+    "rpy_degrees": [
+      -81.405,
+      0.0,
+      -110.053
+    ]
+  },
+  "rgb": {
+    "encoding": "rgb8",
+    "width": 640,
+    "height": 480,
+    "timestamp": {
+      "sec": 107,
+      "nanosec": 901000000,
+      "frame_id": "color_optical_frame"
+    },
+    "standard_deviation": 0.0,
+    "unique_values": 1
+  },
+  "depth": {
+    "encoding": "32FC1",
+    "width": 640,
+    "height": 480,
+    "timestamp": {
+      "sec": 107,
+      "nanosec": 569000000,
+      "frame_id": "color_optical_frame"
+    },
+    "valid_pixels": 0,
+    "total_pixels": 307200,
+    "valid_percentage": 0.0,
+    "minimum_m": null,
+    "median_m": null,
+    "mean_m": null,
+    "maximum_m": null
+  },
+  "camera_calibration": {
+    "frame_id": "color_optical_frame",
+    "K": [
+      554.25469,
+      0.0,
+      320.5,
+      0.0,
+      554.25469,
+      240.5,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "D": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "P": [
+      554.25469,
+      0.0,
+      320.5,
+      0.0,
+      0.0,
+      554.25469,
+      240.5,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0
+    ]
+  }
+}

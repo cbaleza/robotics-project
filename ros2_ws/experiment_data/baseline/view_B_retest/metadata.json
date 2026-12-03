@@ -1,0 +1,65 @@
+{
+  "capture": "view_B_retest",
+  "rgb_topic": "/wrist_mounted_camera/image",
+  "depth_topic": "/wrist_mounted_camera/depth_image",
+  "rgb_shape": [
+    480,
+    640,
+    3
+  ],
+  "depth_shape": [
+    480,
+    640
+  ],
+  "rgb_encoding": "rgb8",
+  "depth_encoding": "32FC1",
+  "rgb_std": 0.0,
+  "rgb_unique_value_count": 1,
+  "valid_depth_pixels": 0,
+  "total_depth_pixels": 307200,
+  "depth_min_m": null,
+  "depth_mean_m": null,
+  "depth_max_m": null,
+  "rgb_timestamp": {
+    "sec": 1539,
+    "nanosec": 817000000
+  },
+  "depth_timestamp": {
+    "sec": 1539,
+    "nanosec": 983000000
+  },
+  "camera_info": {
+    "width": 640,
+    "height": 480,
+    "k": [
+      554.25469,
+      0.0,
+      320.5,
+      0.0,
+      554.25469,
+      240.5,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "frame_id": "color_optical_frame"
+  },
+  "joint_state": {
+    "names": [
+      "joint_1",
+      "joint_2",
+      "joint_4",
+      "joint_5",
+      "joint_3",
+      "joint_6"
+    ],
+    "positions_rad": [
+      0.34999999999999976,
+      -0.1500000000001507,
+      9.174211082422553e-14,
+      3.1418881787890765e-13,
+      4.175718749627632e-13,
+      2.3552381648732733e-13
+    ]
+  }
+}

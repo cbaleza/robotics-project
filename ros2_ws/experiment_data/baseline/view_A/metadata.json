@@ -1,0 +1,87 @@
+{
+  "view_id": "A",
+  "description": "Initial Kinova camera viewpoint",
+  "rgb": {
+    "encoding": "rgb8",
+    "width": 640,
+    "height": 480,
+    "timestamp": {
+      "sec": 68,
+      "nanosec": 393000000,
+      "frame_id": "color_optical_frame"
+    }
+  },
+  "depth": {
+    "encoding": "32FC1",
+    "width": 640,
+    "height": 480,
+    "timestamp": {
+      "sec": 68,
+      "nanosec": 891000000,
+      "frame_id": "color_optical_frame"
+    },
+    "valid_pixels": 53630,
+    "total_pixels": 307200,
+    "valid_pixel_percentage": 17.457682291666668,
+    "minimum_m": 1.7999995946884155,
+    "median_m": 3.6881227493286133,
+    "mean_m": 3.32401704788208,
+    "maximum_m": 4.763411998748779
+  },
+  "camera_calibration": {
+    "frame_id": "color_optical_frame",
+    "distortion_model": "plumb_bob",
+    "K": [
+      554.25469,
+      0.0,
+      320.5,
+      0.0,
+      554.25469,
+      240.5,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "D": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "P": [
+      554.25469,
+      0.0,
+      320.5,
+      0.0,
+      0.0,
+      554.25469,
+      240.5,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0
+    ]
+  },
+  "joint_positions_rad": {
+    "joint_1": 1.2941420072315959e-08,
+    "joint_2": 3.946537820218114e-09,
+    "joint_4": -1.1001438086310696e-07,
+    "joint_5": -2.3204014086750842e-07,
+    "joint_3": 4.088965007872514e-08,
+    "joint_6": 2.0218082324130258e-07
+  },
+  "world_validation_box": {
+    "center_m": [
+      2.0,
+      -0.055,
+      1.474
+    ],
+    "dimensions_m": [
+      0.4,
+      0.4,
+      0.4
+    ]
+  }
+}
